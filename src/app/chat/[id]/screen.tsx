@@ -110,7 +110,7 @@ export default function Screen(
                     <Button variant="ghost" size="default" onClick={() => setIsLeftSidebarOpen(!isLeftSidebarOpen)}>
                         <Menu className="w-4 h-4"/>
                     </Button>
-                    <h1 className="text-lg font-semibold">OpenHealth</h1>
+                    <h1 className="text-lg font-semibold">Open Health OS</h1>
                 </div>
                 <div className="flex-1"/>
                 <div className="flex items-center gap-4">

@@ -45,3 +45,10 @@ next-env.d.ts
 public/uploads/*
 
 .trigger
+
+# OS / file-manager noise (Google Drive seeds these throughout the tree and .git)
+desktop.ini
+Thumbs.db
+
+# agent worktree checkouts + local session state
+.claude/

@@ -25,6 +25,7 @@ export interface ChatMessageListResponse {
 export interface ChatMessageCreateRequest {
     content: string,
     role: 'USER' | 'ASSISTANT',
+    generate?: boolean,
     settings?: {
         company: string,
         model: string,
@@ -32,6 +33,13 @@ export interface ChatMessageCreateRequest {
         apiKey: string
     }
 }
+
+const healthOsSafetyPrompt = [
+    "When Open Health OS context is present, treat it as user-selected, source-cited context for interpretation only.",
+    "Do not diagnose, prescribe, recommend medication changes, recommend supplement-drug combinations, or present generated alerts as clinical facts.",
+    "For anticoagulation, bleeding risk, PGx/genetics, arrhythmia, or abnormal clinical findings, summarize the data and suggest clinician review rather than giving treatment instructions.",
+    "Do not include journal, mood, experiment, or advisor-chat content in clinician-facing packet language.",
+].join(" ");
 
 export async function GET(
     req: NextRequest,
@@ -88,6 +96,10 @@ export async function POST(
         }
     })
 
+    if (body.generate === false) {
+        return NextResponse.json({ok: true});
+    }
+
     let apiKey: string
     if (currentDeploymentEnv === 'local') {
         apiKey = decrypt(llmProvider.apiKey)
@@ -107,8 +119,11 @@ export async function POST(
         }
     }
 
+    const hasHealthOsContext = chatMessages.some(message => message.content.includes("Open Health OS context"));
+
     const messages = [
         {"role": "system" as const, "content": assistantMode.systemPrompt},
+        ...(hasHealthOsContext ? [{"role": "system" as const, "content": healthOsSafetyPrompt}] : []),
         {
             "role": "user" as const,
             "content": `Health data sources: ${healthDataList.map((healthData) => `${healthData.type}: ${JSON.stringify(healthData.data)}`).join('\n')}`

@@ -5,7 +5,7 @@ import React, {useMemo, useState} from "react";
 import useSWR from "swr";
 import {ChatRoom, ChatRoomListResponse} from "@/app/api/chat-rooms/route";
 import {Button} from "@/components/ui/button";
-import {Copy, Download, Files, FileText, MessageCircle, Trash2} from "lucide-react";
+import {CalendarDays, Copy, Download, Files, FileText, LayoutDashboard, MessageCircle, NotebookPen, Trash2} from "lucide-react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {HealthDataListResponse} from "@/app/api/health-data/route";
@@ -196,6 +196,30 @@ export default function ChatSideBar({
                 >
                     <MessageCircle className="w-3 h-3 mr-2"/>
                     {t('newChat')}
+                </Button>
+                <Button
+                    variant="outline"
+                    className="w-full justify-start"
+                    onClick={() => router.push('/dashboard')}
+                >
+                    <LayoutDashboard className="w-3 h-3 mr-2"/>
+                    Dashboard
+                </Button>
+                <Button
+                    variant="outline"
+                    className="w-full justify-start"
+                    onClick={() => router.push('/calendar')}
+                >
+                    <CalendarDays className="w-3 h-3 mr-2"/>
+                    Calendar
+                </Button>
+                <Button
+                    variant="outline"
+                    className="w-full justify-start"
+                    onClick={() => router.push('/journal')}
+                >
+                    <NotebookPen className="w-3 h-3 mr-2"/>
+                    Journal
                 </Button>
 
                 <div className="space-y-1">

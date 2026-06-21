@@ -9,16 +9,23 @@ export default async function Page() {
     const session = await auth()
     if (!session || !session.user) redirect('/login');
 
-    const [user, lastChatRoom] = await Promise.all([
-        prisma.user.findUniqueOrThrow({
-            select: {id: true, hasOnboarded: true},
-            where: {id: session.user.id}
-        }),
-        prisma.chatRoom.findFirst({
-            where: {authorId: session.user.id},
-            orderBy: {updatedAt: 'desc'},
-        })
-    ])
+    let user;
+    let lastChatRoom;
+    try {
+        [user, lastChatRoom] = await Promise.all([
+            prisma.user.findUniqueOrThrow({
+                select: {id: true, hasOnboarded: true},
+                where: {id: session.user.id}
+            }),
+            prisma.chatRoom.findFirst({
+                where: {authorId: session.user.id},
+                orderBy: {updatedAt: 'desc'},
+            })
+        ])
+    } catch (error) {
+        if (process.env.OPEN_HEALTH_OS_DEMO_LOGIN === "1") redirect('/dashboard');
+        throw error;
+    }
 
     // If user has not onboarded, redirect to onboarding
     if (!user.hasOnboarded) {

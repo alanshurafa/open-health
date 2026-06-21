@@ -10,10 +10,13 @@ import {useTranslations} from "next-intl";
 export default function LoginScreen() {
     const t = useTranslations('LoginPage')
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const demoLogin = process.env.NEXT_PUBLIC_OPEN_HEALTH_OS_DEMO_LOGIN === '1';
+    const demoUsername = process.env.NEXT_PUBLIC_OPEN_HEALTH_OS_DEMO_USERNAME || '';
+    const demoPassword = process.env.NEXT_PUBLIC_OPEN_HEALTH_OS_DEMO_PASSWORD || '';
 
     const [isLogin, setIsLogin] = useState(true);
-    const [username, setUsername] = useState('');
-    const [password, setPassword] = useState('');
+    const [username, setUsername] = useState(demoLogin ? demoUsername : '');
+    const [password, setPassword] = useState(demoLogin ? demoPassword : '');
     const [error, setError] = useState<string | null>(null);
     const searchParams = useSearchParams();
 
@@ -80,7 +83,7 @@ export default function LoginScreen() {
                     }}
                     className="text-center mb-12"
                 >
-                    <h1 className="text-7xl font-bold text-white tracking-tight">OpenHealth</h1>
+                    <h1 className="text-7xl font-bold text-white tracking-tight">Open Health OS</h1>
                 </motion.div>
 
                 <motion.div
@@ -96,6 +99,12 @@ export default function LoginScreen() {
                     {error && (
                         <div className="text-red-500 text-sm text-center">
                             {error}
+                        </div>
+                    )}
+                    {demoLogin && (
+                        <div className="rounded-lg border border-zinc-700/60 bg-zinc-950/40 p-3 text-sm text-zinc-200">
+                            <div className="font-medium">Local demo login</div>
+                            <div className="mt-1 text-zinc-400">{demoUsername} / {demoPassword}</div>
                         </div>
                     )}
                     <form className="space-y-6" onSubmit={handleSubmit}>
@@ -144,13 +153,15 @@ export default function LoginScreen() {
                     </form>
 
                     <div className="text-center">
-                        <button
-                            type="button"
-                            onClick={() => setIsLogin(!isLogin)}
-                            className="text-sm text-zinc-400 hover:text-zinc-300 font-medium focus:outline-none"
-                        >
-                            {isLogin ? t('needSignUp') : t('alreadyHaveAccount')}
-                        </button>
+                        {!demoLogin && (
+                            <button
+                                type="button"
+                                onClick={() => setIsLogin(!isLogin)}
+                                className="text-sm text-zinc-400 hover:text-zinc-300 font-medium focus:outline-none"
+                            >
+                                {isLogin ? t('needSignUp') : t('alreadyHaveAccount')}
+                            </button>
+                        )}
                     </div>
                 </motion.div>
             </div>

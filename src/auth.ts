@@ -17,6 +17,14 @@ export const {auth, signIn, signOut, handlers} = NextAuth({
                 const {username, password} = credentials;
                 if (!username || !password) return null;
 
+                if (
+                    process.env.OPEN_HEALTH_OS_DEMO_LOGIN === "1" &&
+                    username.toString() === process.env.OPEN_HEALTH_OS_DEMO_USERNAME &&
+                    password.toString() === process.env.OPEN_HEALTH_OS_DEMO_PASSWORD
+                ) {
+                    return {id: "open-health-os-demo-user", username};
+                }
+
                 const user = await prisma.user.findUnique({
                     select: {id: true, password: true},
                     where: {username: username.toString()}
