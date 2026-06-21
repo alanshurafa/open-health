@@ -11,6 +11,7 @@ import DashboardChatDrawer from "@/components/health-os/dashboard-chat-drawer";
 import DashboardMeasuresPanel from "@/components/health-os/dashboard-measures-panel";
 import DashboardMedsPanel from "@/components/health-os/dashboard-meds-panel";
 import EngineStateBanner from "@/components/health-os/engine-state-banner";
+import ShareButton from "@/components/health-os/share-button";
 import {DashboardSectionId, getDashboardSection} from "@/components/health-os/dashboard-sections";
 import {
     CalendarEvent,
@@ -22,7 +23,7 @@ import {
     SourceState,
     VitalRow,
 } from "@/components/health-os/dashboard-types";
-import {CalendarDays, ChevronDown, ClipboardCopy, ExternalLink, KeyRound, NotebookPen, RefreshCw, UploadCloud} from "lucide-react";
+import {CalendarDays, ChevronDown, ClipboardCopy, ExternalLink, HeartPulse, KeyRound, MessageCircleQuestion, NotebookPen, RefreshCw, UploadCloud} from "lucide-react";
 
 function formatNumber(value?: number | null, digits = 0) {
     if (typeof value !== "number" || Number.isNaN(value)) return "Not available";
@@ -342,6 +343,7 @@ function DashboardInner() {
     const [loading, setLoading] = useState(false);
     const [syncing, setSyncing] = useState(false);
     const [syncResults, setSyncResults] = useState<Array<{source?: string; status?: string; reason?: string}>>([]);
+    const [ascvd, setAscvd] = useState<{ok?: boolean; blocked?: boolean; risk_pct?: number | null} | null>(null);
 
     const loadDashboard = async () => {
         setLoading(true);
@@ -362,6 +364,14 @@ function DashboardInner() {
         void loadDashboard();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [section]);
+
+    useEffect(() => {
+        // ASCVD is section-independent; fetch once for the Now-row tile (full panel on /longevity).
+        fetch("/api/health-os/ascvd-risk")
+            .then(r => r.json())
+            .then(setAscvd)
+            .catch(() => setAscvd({ok: false}));
+    }, []);
 
     const snapshot = payload?.snapshot;
     const vitals = snapshot?.vitals_latest || [];
@@ -402,6 +412,13 @@ function DashboardInner() {
                         <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}/>
                         Refresh
                     </Button>
+                    <Link href="/longevity" className="inline-flex h-9 items-center gap-2 rounded-md border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-100">
+                        <HeartPulse className="h-4 w-4"/> Longevity
+                    </Link>
+                    <Link href="/ask" className="inline-flex h-9 items-center gap-2 rounded-md border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-100">
+                        <MessageCircleQuestion className="h-4 w-4"/> Ask
+                    </Link>
+                    <ShareButton/>
                     <DashboardChatDrawer section={section as DashboardSectionId}/>
                 </>
             }
@@ -428,6 +445,11 @@ function DashboardInner() {
                     label="Weight"
                     value={snapshot?.anthropometrics?.weight_lb ? `${formatNumber(snapshot.anthropometrics.weight_lb, 1)} lb` : "Not available"}
                     detail={snapshot?.anthropometrics?.bmi ? `BMI ${formatNumber(snapshot.anthropometrics.bmi, 1)} - ${formatDate(snapshot.anthropometrics.measured_at)}` : undefined}
+                />
+                <StatCard
+                    label="10-yr ASCVD"
+                    value={ascvd?.blocked ? "Needs data" : (typeof ascvd?.risk_pct === "number" ? `${ascvd.risk_pct.toFixed(1)}%` : "Not available")}
+                    detail={ascvd?.blocked ? "Add profile on /longevity" : "PREVENT estimate"}
                 />
             </section>
 

@@ -4,6 +4,7 @@ import React, {useEffect, useState} from "react";
 import {Button} from "@/components/ui/button";
 import HealthOsShell from "@/components/health-os/health-os-shell";
 import EngineStateBanner from "@/components/health-os/engine-state-banner";
+import {EmptyState} from "@/components/health-os/empty-state";
 import {HeartPulse, Gauge, RefreshCw} from "lucide-react";
 
 type AscvdInput = {label?: string; value?: number | string | null; as_of?: string | null};
@@ -85,6 +86,11 @@ function OptimizationCard({data}: {data: OptPayload | null}) {
                     {typeof data?.score === "number" ? `${data.score.toFixed(1)} / 100` : "Not available"}
                 </div>
                 <p className="mt-1 text-sm text-zinc-600">Modifiable basics, scored against published target bands.</p>
+                {components.length === 0 && (
+                    <div className="mt-3">
+                        <EmptyState kind="absent_etl" detail="No optimization components could be scored from available data yet."/>
+                    </div>
+                )}
                 <div className="mt-3 divide-y divide-zinc-100 border-t border-zinc-100">
                     {components.map((c, i) => (
                         <div key={c.component || i} className="flex items-center justify-between gap-3 py-2 text-sm">
