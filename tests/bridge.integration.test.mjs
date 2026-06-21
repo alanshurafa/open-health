@@ -20,6 +20,7 @@ const SUBCOMMANDS = [
     ["metric-history", "--metric", "ApoB"],
     ["weekly-snapshot", "--days", "7"],
     ["calendar-export", "--format", "ics"],
+    ["backup-status"],
 ];
 
 for (const args of SUBCOMMANDS) {

@@ -32,6 +32,7 @@ const FEATURE_LINKS = [
     {href: "/genetics", label: "Genetics"},
     {href: "/metrics", label: "Metrics"},
     {href: "/snapshots", label: "Snapshots"},
+    {href: "/settings/backup", label: "Backup"},
 ];
 
 export default function HealthOsShell({title, actions, children, maxWidth = "max-w-7xl"}: HealthOsShellProps) {
