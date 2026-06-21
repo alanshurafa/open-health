@@ -23,6 +23,17 @@ const iconMap = {
     sources: Database,
 };
 
+// Ported HealthOS features that live outside the primary dashboard sections.
+const FEATURE_LINKS = [
+    {href: "/longevity", label: "Longevity"},
+    {href: "/ask", label: "Ask"},
+    {href: "/records", label: "Records"},
+    {href: "/connections", label: "Connections"},
+    {href: "/genetics", label: "Genetics"},
+    {href: "/metrics", label: "Metrics"},
+    {href: "/snapshots", label: "Snapshots"},
+];
+
 export default function HealthOsShell({title, actions, children, maxWidth = "max-w-7xl"}: HealthOsShellProps) {
     const pathname = usePathname();
     const params = useSearchParams();
@@ -65,6 +76,23 @@ export default function HealthOsShell({title, actions, children, maxWidth = "max
                             })}
                         </nav>
                     </div>
+                    <nav className="mt-3 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm" aria-label="Health OS features">
+                        {FEATURE_LINKS.map(l => {
+                            const active = pathname === l.href || pathname.startsWith(l.href + "/");
+                            return (
+                                <Link
+                                    key={l.href}
+                                    href={l.href}
+                                    className={cn(
+                                        "rounded px-2 py-1 transition-colors",
+                                        active ? "bg-emerald-100 font-medium text-emerald-900" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                                    )}
+                                >
+                                    {l.label}
+                                </Link>
+                            );
+                        })}
+                    </nav>
                     {actions && (
                         <div className="mt-4 flex flex-wrap items-center gap-2">
                             {actions}

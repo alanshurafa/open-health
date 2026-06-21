@@ -5,7 +5,7 @@ import Link from "next/link";
 import {useSearchParams} from "next/navigation";
 import dayjs from "@/lib/dayjs";
 import {Button} from "@/components/ui/button";
-import {CalendarDays, ChevronLeft, ChevronRight, List, RefreshCw, Rows3, Search, SquarePlus, X} from "lucide-react";
+import {CalendarDays, ChevronLeft, ChevronRight, Download, List, RefreshCw, Rows3, Search, SquarePlus, X} from "lucide-react";
 import HealthOsShell from "@/components/health-os/health-os-shell";
 
 type CalendarEvent = {
@@ -222,6 +222,13 @@ function CalendarInner() {
                     <Button variant="outline" size="sm" onClick={() => setMode("month")}><CalendarDays className="mr-2 h-4 w-4"/>Month</Button>
                     <Button variant="outline" size="sm" onClick={() => setMode("week")}><Rows3 className="mr-2 h-4 w-4"/>Week</Button>
                     <Button variant="outline" size="sm" onClick={() => setMode("list")}><List className="mr-2 h-4 w-4"/>List</Button>
+                    <a
+                        href="/api/health-os/calendar-export"
+                        download="health-os-calendar.ics"
+                        className="inline-flex h-9 items-center gap-2 rounded-md border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100"
+                    >
+                        <Download className="h-4 w-4"/>Export .ics
+                    </a>
                     <Button size="sm" onClick={sync} disabled={syncing}>
                         <RefreshCw className={`mr-2 h-4 w-4 ${syncing ? "animate-spin" : ""}`}/>
                         Sync
