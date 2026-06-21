@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useRef, useState} from "react";
+import React, {useCallback, useEffect, useRef, useState} from "react";
 import Script from "next/script";
 import {Button} from "@/components/ui/button";
 import HealthOsShell from "@/components/health-os/health-os-shell";
@@ -26,6 +26,20 @@ export default function MetricsView() {
     const [loading, setLoading] = useState(false);
     const divRef = useRef<HTMLDivElement | null>(null);
     const chartRef = useRef<any>(null);
+    const reqIdRef = useRef(0);
+
+    // Callback ref: the chart container is conditionally rendered (an EmptyState
+    // replaces it when a metric has no history). When the div unmounts we MUST
+    // dispose the cached ECharts instance and clear chartRef — otherwise it stays
+    // bound to the detached node and a later re-mount renders into the stale node,
+    // leaving the visible div blank and leaking the instance.
+    const setChartDiv = useCallback((node: HTMLDivElement | null) => {
+        if (!node) {
+            chartRef.current?.dispose?.();
+            chartRef.current = null;
+        }
+        divRef.current = node;
+    }, []);
 
     // Load the metric list once (from biomarker-status).
     useEffect(() => {
@@ -40,22 +54,24 @@ export default function MetricsView() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const loadMetric = async (metric: string) => {
+    // Guard against stale responses: a slow request for metric A must not
+    // overwrite the result of a newer request for metric B. Only the latest
+    // request (by reqId) is allowed to apply its result.
+    const loadMetric = useCallback(async (metric: string) => {
         if (!metric) return;
+        const reqId = ++reqIdRef.current;
         setLoading(true);
         try {
             const d = await fetch(`/api/health-os/metric-history?metric=${encodeURIComponent(metric)}`)
                 .then(r => r.json() as Promise<MetricPayload>)
                 .catch(() => ({ok: false, engine: "unavailable", error: "Could not reach the Health OS bridge."} as MetricPayload));
-            setData(d);
+            if (reqIdRef.current === reqId) setData(d);
         } finally {
-            setLoading(false);
+            if (reqIdRef.current === reqId) setLoading(false);
         }
-    };
+    }, []);
 
-    useEffect(() => {if (selected) void loadMetric(selected);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [selected]);
+    useEffect(() => {if (selected) void loadMetric(selected);}, [selected, loadMetric]);
 
     // (Re)render the chart whenever data or the vendored ECharts script changes.
     useEffect(() => {
@@ -64,6 +80,10 @@ export default function MetricsView() {
         const series = data?.series || [];
         if (!chartRef.current) chartRef.current = echarts.init(divRef.current);
         const ref = data?.ref;
+        const lo = ref?.low;
+        const hi = ref?.high;
+        const hasLow = typeof lo === "number";
+        const hasHigh = typeof hi === "number";
         chartRef.current.setOption({
             grid: {left: 48, right: 16, top: 16, bottom: 32},
             tooltip: {trigger: "axis"},
@@ -75,16 +95,34 @@ export default function MetricsView() {
                 data: series.map(p => [p[0], p[1]]),
                 lineStyle: {color: "#0f766e"},
                 itemStyle: {color: "#0f766e"},
-                markArea: ref && (ref.low != null || ref.high != null) ? {
+                // Two-sided reference -> shaded band. One-sided reference -> a single
+                // dashed threshold line, never a band anchored at an arbitrary 0.
+                markArea: hasLow && hasHigh ? {
                     silent: true,
                     itemStyle: {color: "rgba(16,185,129,0.08)"},
-                    data: [[{yAxis: ref.low ?? 0}, {yAxis: ref.high ?? 0}]],
+                    data: [[{yAxis: lo}, {yAxis: hi}]],
+                } : undefined,
+                markLine: (hasLow !== hasHigh) ? {
+                    silent: true,
+                    symbol: "none",
+                    lineStyle: {color: "rgba(16,185,129,0.6)", type: "dashed"},
+                    data: [{yAxis: hasLow ? lo : hi}],
                 } : undefined,
             }],
         }, true);
     }, [data, scriptReady]);
 
+    // Dispose on full unmount; keep the canvas sized to its responsive container.
     useEffect(() => () => {chartRef.current?.dispose?.(); chartRef.current = null;}, []);
+    useEffect(() => {
+        const onResize = () => chartRef.current?.resize?.();
+        window.addEventListener("resize", onResize);
+        return () => window.removeEventListener("resize", onResize);
+    }, []);
+
+    const ref = data?.ref;
+    const twoSided = ref != null && ref.low != null && ref.high != null;
+    const oneSided = ref != null && !twoSided && (ref.low != null || ref.high != null);
 
     return (
         <HealthOsShell
@@ -107,10 +145,13 @@ export default function MetricsView() {
                 {(data?.series?.length ?? 0) === 0 && !loading ? (
                     <EmptyState kind="absent_data" detail={`No history for ${selected || "this metric"} in the database.`}/>
                 ) : (
-                    <div ref={divRef} style={{width: "100%", height: 360}} aria-label={`${selected} chart`}/>
+                    <div ref={setChartDiv} style={{width: "100%", height: 360}} aria-label={`${selected} chart`}/>
                 )}
-                {data?.ref && (data.ref.low != null || data.ref.high != null) && (
-                    <p className="mt-2 text-xs text-zinc-500">Shaded band = reference range {data.ref.low ?? "?"}–{data.ref.high ?? "?"} {data.unit || ""}. Charts render with the locally-bundled ECharts (no external origin).</p>
+                {twoSided && (
+                    <p className="mt-2 text-xs text-zinc-500">Shaded band = reference range {ref!.low}–{ref!.high} {data?.unit || ""}. Charts render with the locally-bundled ECharts (no external origin).</p>
+                )}
+                {oneSided && (
+                    <p className="mt-2 text-xs text-zinc-500">Dashed line = reference threshold {ref!.low != null ? `≥ ${ref!.low}` : `≤ ${ref!.high}`} {data?.unit || ""}. Charts render with the locally-bundled ECharts (no external origin).</p>
                 )}
             </section>
         </HealthOsShell>

@@ -1,5 +1,5 @@
 import {auth} from "@/auth";
-import {disabledBridgeResponse, runHealthOsBridge} from "@/lib/health-os/bridge";
+import {disabledBridgeResponse, healthOsResponse, runHealthOsBridge} from "@/lib/health-os/bridge";
 import {NextRequest, NextResponse} from "next/server";
 
 // Calendar ICS export (Feature #19). Streams an RFC-5545 .ics file built from
@@ -12,9 +12,9 @@ export async function GET(req: NextRequest) {
     if (!session?.user) return NextResponse.json({error: "Unauthorized"}, {status: 401});
 
     const payload = await runHealthOsBridge(["calendar-export", "--format", "ics"]);
-    if (!payload.ok || typeof payload.ics !== "string") {
-        const status = payload.engine === "misconfigured" || payload.engine === "unavailable" ? 503 : 500;
-        return NextResponse.json(payload, {status});
+    if (!payload.ok) return healthOsResponse(payload);
+    if (typeof payload.ics !== "string") {
+        return NextResponse.json({ok: false, error: "Calendar export returned no ICS data."}, {status: 500});
     }
     return new NextResponse(payload.ics as string, {
         status: 200,

@@ -122,14 +122,25 @@ export async function healthOsHealthcheck(): Promise<BridgeResult> {
     return invoke(["healthcheck"], HEALTHCHECK_TIMEOUT_MS);
 }
 
+// Engine stderr (`details`) can carry absolute paths and Python tracebacks.
+// Log it server-side, but never serialize engine internals to the browser.
+function sanitizeForClient(payload: BridgeResult): BridgeResult {
+    if (!payload.details) return payload;
+    console.error("[health-os bridge]", payload.error, payload.details);
+    const copy = {...payload};
+    delete copy.details;
+    return copy;
+}
+
 // Map a bridge result to an HTTP response the UI can branch on:
 //   ok                          -> 200
 //   misconfigured | unavailable -> 503  (graceful banner, not an opaque 404/500)
 //   any other ok:false          -> appErrorStatus (per-route: 500 default, or 400/404)
 export function healthOsResponse(payload: BridgeResult, appErrorStatus = 500): NextResponse {
-    if (payload.ok) return NextResponse.json(payload, {status: 200});
-    if (payload.engine === "misconfigured" || payload.engine === "unavailable") {
-        return NextResponse.json(payload, {status: 503});
-    }
-    return NextResponse.json(payload, {status: appErrorStatus});
+    const status = payload.ok
+        ? 200
+        : payload.engine === "misconfigured" || payload.engine === "unavailable"
+            ? 503
+            : appErrorStatus;
+    return NextResponse.json(sanitizeForClient(payload), {status});
 }
