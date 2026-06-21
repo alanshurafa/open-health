@@ -86,7 +86,7 @@ function OptimizationCard({data}: {data: OptPayload | null}) {
                     {typeof data?.score === "number" ? `${data.score.toFixed(1)} / 100` : "Not available"}
                 </div>
                 <p className="mt-1 text-sm text-zinc-600">Modifiable basics, scored against published target bands.</p>
-                {components.length === 0 && (
+                {(components.length === 0 || components.every(c => c.available === false)) && (
                     <div className="mt-3">
                         <EmptyState kind="absent_etl" detail="No optimization components could be scored from available data yet."/>
                     </div>
