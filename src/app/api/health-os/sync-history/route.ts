@@ -1,5 +1,5 @@
 import {auth} from "@/auth";
-import {disabledBridgeResponse, runHealthOsBridge} from "@/lib/health-os/bridge";
+import {disabledBridgeResponse, healthOsResponse, runHealthOsBridge} from "@/lib/health-os/bridge";
 import {NextRequest, NextResponse} from "next/server";
 import {z} from "zod";
 
@@ -24,5 +24,5 @@ export async function GET(req: NextRequest) {
     if (parsed.data.source) args.push("--source", parsed.data.source);
 
     const payload = await runHealthOsBridge(args);
-    return NextResponse.json(payload, {status: payload.ok ? 200 : 400});
+    return healthOsResponse(payload, 400);
 }

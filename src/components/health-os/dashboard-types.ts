@@ -194,6 +194,7 @@ export type DashboardPayload = {
     section_payload?: unknown;
     upcoming_events?: CalendarEvent[];
     error?: string;
+    engine?: "ok" | "unavailable" | "misconfigured";
 };
 
 export type ChatContextPayload = {

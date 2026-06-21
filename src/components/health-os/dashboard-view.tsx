@@ -10,6 +10,7 @@ import DashboardAlertsPanel from "@/components/health-os/dashboard-alerts-panel"
 import DashboardChatDrawer from "@/components/health-os/dashboard-chat-drawer";
 import DashboardMeasuresPanel from "@/components/health-os/dashboard-measures-panel";
 import DashboardMedsPanel from "@/components/health-os/dashboard-meds-panel";
+import EngineStateBanner from "@/components/health-os/engine-state-banner";
 import {DashboardSectionId, getDashboardSection} from "@/components/health-os/dashboard-sections";
 import {
     CalendarEvent,
@@ -348,6 +349,10 @@ function DashboardInner() {
             const response = await fetch(`/api/health-os/dashboard?section=${section}&days=7`);
             const data = await response.json() as DashboardPayload;
             setPayload(data);
+        } catch {
+            // Network/parse failure (route 500 with non-JSON body, fetch reject):
+            // surface the unavailable banner instead of a stuck spinner.
+            setPayload({ok: false, engine: "unavailable", error: "Could not reach the Health OS bridge."} as DashboardPayload);
         } finally {
             setLoading(false);
         }
@@ -401,11 +406,7 @@ function DashboardInner() {
                 </>
             }
         >
-            {payload && !payload.ok && (
-                <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                    {payload.error || "Dashboard bridge unavailable"}
-                </div>
-            )}
+            <EngineStateBanner payload={payload}/>
 
             <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                 <StatCard
